@@ -1,0 +1,39 @@
+{
+  "initial": {
+    "secrets": 3,
+    "sast": 4,
+    "dependances": {
+      "HIGH": 10,
+      "LOW": 2,
+      "MEDIUM": 20,
+      "TOTAL": 32
+    },
+    "image": {
+      "MEDIUM": 80,
+      "LOW": 33,
+      "UNKNOWN": 3,
+      "HIGH": 54,
+      "CRITICAL": 2,
+      "TOTAL": 172
+    },
+    "dockerfile": [
+      "DS002 HIGH Image user should not be 'root'",
+      "DS026 LOW No HEALTHCHECK defined"
+    ]
+  },
+  "durci": {
+    "secrets": 0,
+    "sast": 0,
+    "dependances": {
+      "TOTAL": 0
+    },
+    "image": {
+      "HIGH": 4,
+      "MEDIUM": 6,
+      "LOW": 3,
+      "UNKNOWN": 1,
+      "TOTAL": 14
+    },
+    "dockerfile": []
+  }
+}

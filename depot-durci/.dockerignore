@@ -1,0 +1,4 @@
+.git
+tests
+security
+*.env

@@ -1,0 +1,24 @@
+{
+  "initial": {
+    "Projet prive": false,
+    "Branche main protegee": false,
+    "Push direct sur main interdit": false,
+    "Fusion conditionnee au pipeline": false,
+    "Variables CI protegees": false,
+    "Variables CI masquees": false,
+    "Developpeur au moindre privilege": false,
+    "Portee du jeton de job limitee": false,
+    "Runner non privilegie": false
+  },
+  "durci": {
+    "Projet prive": true,
+    "Branche main protegee": true,
+    "Push direct sur main interdit": true,
+    "Fusion conditionnee au pipeline": true,
+    "Variables CI protegees": true,
+    "Variables CI masquees": true,
+    "Developpeur au moindre privilege": true,
+    "Portee du jeton de job limitee": true,
+    "Runner non privilegie": true
+  }
+}

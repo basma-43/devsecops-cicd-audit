@@ -1,0 +1,28 @@
+rules:
+  - id: sql-concatenation
+    languages: [python]
+    severity: ERROR
+    message: Requete SQL construite par concatenation (CWE-89). Utiliser des parametres.
+    patterns:
+      - pattern-either:
+          - pattern: $C.execute($A + $B, ...)
+          - pattern: $C.execute(f"...{$X}...", ...)
+          - pattern: $C.execute("..." % $X, ...)
+          - pattern: $C.execute("...".format(...), ...)
+  - id: hachage-md5-sha1
+    languages: [python]
+    severity: ERROR
+    message: Algorithme de hachage obsolete (CWE-328).
+    pattern-either:
+      - pattern: hashlib.md5(...)
+      - pattern: hashlib.sha1(...)
+  - id: flask-debug
+    languages: [python]
+    severity: ERROR
+    message: Mode debug Flask actif (CWE-489).
+    pattern: $APP.run(..., debug=True, ...)
+  - id: ecoute-toutes-interfaces
+    languages: [python]
+    severity: WARNING
+    message: Serveur de developpement expose sur toutes les interfaces (CWE-668).
+    pattern: $APP.run(..., host="0.0.0.0", ...)

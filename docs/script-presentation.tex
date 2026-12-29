@@ -1,0 +1,54 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage[french]{babel}\usepackage{lmodern,microtype,graphicx,booktabs,xcolor,enumitem,float}
+\usepackage[margin=2.3cm]{geometry}\usepackage[hidelinks]{hyperref}
+\definecolor{vert}{HTML}{1B7A43}\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}\renewcommand{\arraystretch}{1.2}\setlength{\emergencystretch}{2em}
+\begin{document}
+\includegraphics[width=7cm]{../ressources/logo-emsi.png}\par\vspace{6mm}
+{\LARGE\bfseries Script de la présentation orale}\par Basma ZOUINE et Hassan DAHMAN LAGHRARI --- Encadrant : M.~BOUKHRI\par\vspace{4mm}
+Durée : environ 10 minutes, puis 2 minutes de vidéo et les questions. Le même texte figure dans les notes du PowerPoint.
+
+\subsection*{Diapositive 1 --- DevSecOps Penetration Testing}
+\textcolor{vert}{\textbf{Basma} (40 s)}\\ Bonjour Monsieur Boukhri, bonjour à toutes et à tous. Je suis Basma Zouine, et voici Hassan Dahman Laghrari. Nous vous présentons le sujet 9 : l'audit avancé d'une infrastructure CI/CD. Notre question est simple : comment savoir si la chaîne qui construit et livre une application est réellement sûre ?
+
+\subsection*{Diapositive 2 --- Un pipeline vert ne prouve pas la sécurité}
+\textcolor{vert}{\textbf{Basma} (70 s)}\\ Commençons par le résultat le plus important. Nous avons créé une application volontairement faible. Notre audit y trouve trois secrets fictifs, quatre défauts de code, trente-deux vulnérabilités dans les dépendances et cent soixante-douze dans l'image Docker. Et pourtant, son pipeline est vert. Pourquoi ? Parce qu'il vérifie seulement que le code compile. Un pipeline vert dit que les contrôles présents ont réussi. Il ne dit rien des contrôles absents.
+
+\subsection*{Diapositive 3 --- Un laboratoire local, isolé et reproductible}
+\textcolor{vert}{\textbf{Basma} (70 s)}\\ Pour travailler sans risque, nous avons monté un laboratoire Docker. Le développeur propose une modification dans GitLab. Le runner la récupère et lance chaque contrôle dans un conteneur séparé. Tout reste sur la machine locale et tous les secrets sont fictifs. Nous comparons deux états, l'initial et le durci, avec exactement les mêmes outils. Une seule commande permet de tout recréer.
+
+\subsection*{Diapositive 4 --- Les droits étaient aussi faibles que le code}
+\textcolor{vert}{\textbf{Basma} (80 s)}\\ Nous avons aussi contrôlé les droits. Au départ, aucun des neuf contrôles n'était conforme. La branche principale n'était pas protégée, le développeur avait le rôle Maintainer et le runner était privilégié. Concrètement, un compte volé aurait suffi pour modifier le code livré, sans aucune faille logicielle. Après durcissement, chacun a seulement les droits nécessaires et les neuf contrôles sont conformes. Je laisse la parole à Hassan pour le pipeline.
+
+\subsection*{Diapositive 5 --- Trois contrôles bloquants avant les tests}
+\textcolor{vert}{\textbf{Hassan} (75 s)}\\ Merci Basma. Nous avons ajouté trois contrôles. Gitleaks cherche les secrets dans l'historique de la branche. Semgrep analyse notre code, par exemple les requêtes SQL construites par concaténation. Trivy vérifie les dépendances. Le point essentiel est qu'ils sont bloquants : si l'un d'eux échoue, GitLab refuse la fusion. À droite, vous voyez un pipeline conforme : les contrôles passent, puis les tests s'exécutent.
+
+\subsection*{Diapositive 6 --- Chaque défaut est arrêté par le bon contrôle}
+\textcolor{vert}{\textbf{Hassan} (90 s)}\\ Nous avons ensuite testé ces contrôles avec quatre demandes de fusion : trois contiennent un seul défaut, la quatrième est saine. Chaque défaut est arrêté par le contrôle prévu, et la modification saine est acceptée. Ce cas sain nous a beaucoup appris. Au premier essai, il échouait aussi, car Gitleaks analysait toutes les branches, y compris celle qui contenait le secret. Nous avons limité l'analyse à la branche testée. Sans ce témoin, nous n'aurions pas vu l'erreur.
+
+\subsection*{Diapositive 7 --- Les vulnérabilités de l'image baissent de 92 \%}
+\textcolor{vert}{\textbf{Hassan} (70 s)}\\ Voici la comparaison finale. Les secrets, les défauts de code et les vulnérabilités de dépendances détectés tombent à zéro. L'image passe de cent soixante-douze à quatorze vulnérabilités, soit une baisse de quatre-vingt-douze pour cent. La principale raison est le changement d'image de base. Les quatorze restantes ont déjà un correctif : il faudra reconstruire l'image pour l'appliquer.
+
+\subsection*{Diapositive 8 --- Ce que le projet ne couvre pas encore}
+\textcolor{vert}{\textbf{Hassan} (70 s)}\\ Notre travail a des limites. Nous n'avons pas mené d'exploitation active : les risques du runner et des jetons sont évalués à partir de la configuration. Un développeur peut encore modifier le pipeline dans sa branche, il faut donc placer sa définition dans un projet protégé. Nos règles Semgrep sont ciblées et devront être élargies. Enfin, il faudrait analyser l'image dans le pipeline, puis la signer.
+
+\subsection*{Diapositive 9 --- Tester aussi les contrôles de sécurité}
+\textcolor{vert}{\textbf{Basma} (45 s)}\\ Pour conclure, retenons deux idées. Les droits comptent autant que les scanners. Et un contrôle de sécurité doit lui-même être testé, avec des cas fautifs et un cas sain. Nous vous proposons maintenant une démonstration de deux minutes. Merci pour votre attention, nous sommes prêts à répondre à vos questions.
+
+\clearpage\section*{Questions probables du jury}
+\textbf{Qu'est-ce qu'un pipeline CI/CD ?}\\ Une suite d'étapes automatiques qui vérifie, construit et livre une application à chaque modification du code.
+
+\textbf{Pourquoi GitLab et non Jenkins ?}\\ GitLab réunit dépôt, droits, demandes de fusion et pipelines. Nous pouvons donc relier directement un contrôle échoué au blocage de la fusion.
+
+\textbf{Quelle différence entre Gitleaks, Semgrep et Trivy ?}\\ Gitleaks cherche des secrets, Semgrep des défauts dans notre code, Trivy des vulnérabilités connues dans les composants des autres.
+
+\textbf{Pourquoi un runner privilégié est-il dangereux ?}\\ L'isolation entre le conteneur et la machine hôte est fortement réduite. Un job malveillant pourrait donc affecter l'hôte.
+
+\textbf{Comment corriger une injection SQL ?}\\ Avec une requête paramétrée : la valeur saisie est transmise séparément et reste toujours une donnée.
+
+\textbf{Suffit-il de supprimer un secret du dépôt ?}\\ Non, il reste dans l'historique Git. Il faut d'abord le révoquer, puis le remplacer.
+
+\textbf{Zéro défaut veut-il dire que l'application est sûre ?}\\ Non. Cela veut dire que nos outils et nos règles n'ont plus rien trouvé.
+
+\textbf{Pourquoi n'avez-vous pas fait d'exploitation ?}\\ Nous avons choisi des scénarios inoffensifs pour valider les contrôles. Les autres risques sont évalués d'après la configuration, et cette limite est écrite dans le rapport.
+
+\end{document}

@@ -1,0 +1,468 @@
+\documentclass[11pt,a4paper]{report}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern,microtype}
+\usepackage[margin=2.4cm,headheight=15pt]{geometry}
+\usepackage{graphicx,booktabs,array,float,caption,enumitem,xcolor,colortbl,listings,fancyhdr,tikz,longtable}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\usepackage[colorlinks,linkcolor=foret,urlcolor=vert,citecolor=vert]{hyperref}
+\hypersetup{pdftitle={DevSecOps Penetration Testing - Audit avance d'une infrastructure CI/CD},pdfauthor={Basma Zouine, Hassan Dahman Laghrari}}
+\graphicspath{{../preuves/captures/}}
+\definecolor{vert}{HTML}{1B7A43}\definecolor{foret}{HTML}{0F3D2E}\definecolor{rouge}{HTML}{B3261E}
+\definecolor{orange}{HTML}{B86E00}\definecolor{gris}{HTML}{F3F5F4}\definecolor{clair}{HTML}{EAF3EE}
+\lstset{basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{gris},breaklines=true,columns=fullflexible,keepspaces=true,
+ frame=single,rulecolor=\color{clair},framesep=6pt,xleftmargin=8pt,xrightmargin=8pt,numbers=none,showstringspaces=false,
+ commentstyle=\color{vert},keywordstyle=\color{foret}\bfseries,stringstyle=\color{orange},aboveskip=8pt,belowskip=8pt}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small\nouppercase{\leftmark}}\fancyhead[R]{\small Audit CI/CD}\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\newcommand{\ok}{\textcolor{vert}{Conforme}}\newcommand{\ko}{\textcolor{rouge}{Non conforme}}
+\newcommand{\crit}{\textcolor{rouge}{\textbf{Critique}}}\newcommand{\haut}{\textcolor{orange}{\textbf{Élevé}}}\newcommand{\moy}{Moyen}
+\newcommand{\encadre}[2]{\begin{center}\setlength{\fboxsep}{9pt}\colorbox{clair}{\parbox{.92\linewidth}{\textbf{\textcolor{foret}{#1}}\quad #2}}\end{center}}
+\newcommand{\cve}[1]{\texttt{#1}}
+\setlength{\parskip}{5pt}\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.15}
+\begin{document}
+%------------------------------------------------------------------ page de garde
+\begin{titlepage}\centering
+\includegraphics[width=.62\linewidth]{../ressources/logo-emsi.png}\par\vspace{10mm}
+{\large 5\textsuperscript{e} année --- 5CIR\par}\vspace{1mm}{Module : Ethical Hacking \& Pentesting\par}\vfill
+\begin{tikzpicture}\node[fill=foret,text=white,inner sep=11mm,text width=.78\linewidth,align=center]{%
+{\large RAPPORT DE PROJET --- SUJET 9}\\[7mm]{\Huge\bfseries DevSecOps\\[2mm]Penetration Testing}\\[7mm]{\Large Audit avancé d'une infrastructure CI/CD}};\end{tikzpicture}\vfill
+\begin{tabular}{@{}p{.42\linewidth}p{.42\linewidth}@{}}
+\textcolor{vert}{\textbf{Réalisé par}} & \textcolor{vert}{\textbf{Encadré par}}\\[2mm]
+{\large Basma ZOUINE} & {\large M. BOUKHRI}\\[1mm]{\large Hassan DAHMAN LAGHRARI} & \end{tabular}\vfill
+{Décembre 2026\par}
+\end{titlepage}
+\pagenumbering{roman}
+
+\chapter*{Remerciements}\addcontentsline{toc}{chapter}{Remerciements}\markboth{Remerciements}{}
+Nous remercions M.~BOUKHRI pour son encadrement, ainsi que l'équipe pédagogique de l'EMSI pour la formation reçue dans le module \emph{Ethical Hacking \& Pentesting}. Nous remercions également les communautés des logiciels libres sur lesquels repose ce travail : GitLab, Docker, Gitleaks, Semgrep et Trivy.
+
+\chapter*{Résumé}\addcontentsline{toc}{chapter}{Résumé}\markboth{Résumé}{}
+Les plateformes CI/CD automatisent la construction et le déploiement des applications. Elles concentrent aussi le code, les secrets et les droits de déploiement, ce qui en fait une cible de choix.
+
+Ce projet déploie GitLab~CE et son runner dans un laboratoire Docker isolé, puis compare deux états d'une même application : un état \emph{initial} volontairement faible et un état \emph{durci}. L'audit de l'état initial relève 3 secrets fictifs, 4 défauts de code, 32 vulnérabilités dans les dépendances et 172 dans l'image Docker. Aucun des 9 contrôles d'accès étudiés n'est conforme. Le pipeline initial se termine pourtant avec succès.
+
+Après durcissement, les trois premiers compteurs tombent à 0, l'image passe à 14 vulnérabilités et les 9 contrôles d'accès sont conformes. Quatre scénarios de demande de fusion valident le nouveau pipeline : il refuse les trois modifications défectueuses et accepte la modification saine.
+
+\textbf{Mots-clés :} DevSecOps, CI/CD, GitLab, chaîne d'approvisionnement logicielle, SAST, détection de secrets, sécurité Docker.
+
+\section*{Abstract}
+\begin{otherlanguage*}{english}
+CI/CD platforms hold source code, secrets and deployment rights, which makes them attractive targets. This project deploys GitLab~CE in an isolated Docker lab and compares a deliberately weak state with a hardened one. The initial audit found 3 fictitious secrets, 4 code flaws, 32 dependency vulnerabilities and 172 image vulnerabilities, although the pipeline still passed. After hardening, the first three counts dropped to zero, image vulnerabilities fell to 14, and compliant access controls rose from 0 to 9 out of 9. Four merge request scenarios confirmed that the new pipeline rejects faulty changes and accepts a clean one.
+
+\textbf{Keywords:} DevSecOps, CI/CD, GitLab, software supply chain, SAST, secrets detection, Docker security.
+\end{otherlanguage*}
+
+\tableofcontents
+\listoffigures\addcontentsline{toc}{chapter}{Table des figures}
+\listoftables\addcontentsline{toc}{chapter}{Liste des tableaux}
+
+\chapter*{Liste des abréviations}\addcontentsline{toc}{chapter}{Liste des abréviations}\markboth{Liste des abréviations}{}
+\begin{tabular}{@{}p{2.6cm}l@{}}
+\textbf{API} & Interface de programmation applicative\\ \textbf{CI/CD} & Intégration continue / déploiement continu\\
+\textbf{CVE} & Identifiant public d'une vulnérabilité\\ \textbf{CVSS} & Système de notation de la gravité des vulnérabilités\\
+\textbf{CWE} & Classification des types de faiblesses logicielles\\ \textbf{MR} & \emph{Merge Request}, demande de fusion\\
+\textbf{OWASP} & \emph{Open Worldwide Application Security Project}\\ \textbf{SAST} & Analyse statique de sécurité du code\\
+\textbf{SBOM} & Inventaire des composants d'un logiciel\\ \textbf{SCA} & Analyse des composants tiers\\
+\textbf{TLS} & Protocole de chiffrement des communications\end{tabular}
+\clearpage\pagenumbering{arabic}
+
+%------------------------------------------------------------------ 1
+\chapter{Introduction générale}
+\section{Contexte}
+Avec la démarche DevOps, une modification de code peut atteindre la production en quelques minutes. Cette rapidité repose sur un pipeline qui récupère le code, installe des composants tiers, construit une image et la publie. Chaque étape s'exécute automatiquement, souvent avec des droits importants.
+
+Le pipeline devient alors un élément critique. Un attaquant qui le contrôle n'a plus besoin d'attaquer l'application : il peut agir sur ce qui sera déployé. L'affaire SolarWinds, révélée en 2020, a montré la portée d'une telle compromission : du code malveillant inséré dans le processus de construction a été distribué dans des mises à jour légitimes.
+\section{Problématique}
+\encadre{Question posée}{\emph{Comment identifier et exploiter les vulnérabilités d'une infrastructure DevOps afin d'évaluer les risques liés aux pipelines CI/CD, à la gestion des secrets et à la chaîne d'approvisionnement logicielle ?}}
+\section{Objectifs}
+\begin{table}[H]\centering\small\begin{tabular}{p{8.6cm}l}\toprule Objectif du sujet & Traité dans\\\midrule
+Déployer une infrastructure DevOps complète & Chapitre \ref{c:labo}\\
+Identifier les surfaces d'attaque d'un pipeline & Chapitre \ref{c:menaces}\\
+Analyser les permissions et l'authentification & Section \ref{s:acces}\\
+Détecter les secrets exposés dans les dépôts & Section \ref{s:secrets}\\
+Évaluer les dépendances et les images Docker & Sections \ref{s:deps} et \ref{s:image}\\
+Simuler des scénarios contrôlés & Chapitre \ref{c:valid}\\
+Intégrer des outils de sécurité au processus CI/CD & Chapitre \ref{c:durc}\\
+Mesurer l'amélioration après durcissement & Chapitre \ref{c:comp}\\\bottomrule\end{tabular}\caption{Correspondance entre les objectifs et le rapport}\end{table}
+\section{Périmètre et cadre éthique}\label{s:perimetre}
+L'audit porte uniquement sur un laboratoire local créé pour ce projet :
+\begin{itemize}[nosep]
+\item GitLab n'est publié que sur \texttt{127.0.0.1}, donc inaccessible depuis le réseau ;
+\item les secrets sont générés aléatoirement et ne donnent accès à aucun service ;
+\item aucun système tiers n'est visé.
+\end{itemize}
+Les scénarios se limitent à l'introduction de défauts inoffensifs par demande de fusion. \textbf{Nous n'avons mené aucune exploitation active} : ni évasion de conteneur, ni extraction de secrets par un job, ni usage détourné de jetons. Ces risques sont évalués à partir de la configuration.
+
+%------------------------------------------------------------------ 2
+\chapter{Cadre théorique}
+\section{Du DevOps au DevSecOps}
+Le DevSecOps intègre la sécurité à chaque étape du cycle de développement, au lieu de la reporter à un audit final. Un défaut découvert dans une demande de fusion se corrige par son auteur, dans son contexte. Le même défaut découvert en production impose une correction urgente, un redéploiement et parfois une gestion d'incident.
+\section{Composants d'une chaîne CI/CD}
+\begin{description}[style=nextline,leftmargin=1cm]
+\item[Dépôt] Il contient le code, son historique et la définition du pipeline (\texttt{.gitlab-ci.yml}).
+\item[Pipeline] Il regroupe des étapes (\emph{stages}) composées de tâches (\emph{jobs}). L'échec d'un job bloquant arrête les étapes suivantes.
+\item[Runner] Il exécute les jobs. Ici, chaque job tourne dans un conteneur créé pour l'occasion.
+\item[Variables et jetons] Ils donnent aux jobs l'accès à d'autres services. GitLab permet de les \emph{protéger} (branches protégées seulement) et de les \emph{masquer} dans les journaux.
+\end{description}
+\section{Référentiel OWASP Top 10 CI/CD}
+L'OWASP a publié une liste de dix risques propres aux chaînes CI/CD \cite{o}. Elle nous sert de grille de lecture.
+\begin{table}[H]\centering\small\begin{tabular}{lp{7.1cm}l}\toprule Code & Risque & Étudié ici\\\midrule
+SEC-1 & Contrôle insuffisant du flux de modification & Oui\\ SEC-2 & Gestion inadéquate des identités et des accès & Oui\\
+SEC-3 & Abus de la chaîne de dépendances & Oui, composants vulnérables\\ SEC-4 & Exécution d'un pipeline empoisonné & Analyse de configuration\\
+SEC-5 & Contrôles d'accès insuffisants au pipeline & Oui\\ SEC-6 & Hygiène insuffisante des secrets & Oui\\
+SEC-7 & Configuration système non sécurisée & Oui, runner\\ SEC-8 & Usage non maîtrisé de services tiers & Non\\
+SEC-9 & Validation insuffisante de l'intégrité des artefacts & Recommandation\\ SEC-10 & Journalisation et visibilité insuffisantes & Non\\\bottomrule
+\end{tabular}\caption{Risques OWASP CI/CD et couverture du projet}\end{table}
+\section{Outils retenus}
+\begin{table}[H]\centering\small\begin{tabular}{llp{4.6cm}p{4.7cm}}\toprule Outil & Famille & Ce qu'il détecte & Ce qu'il ne voit pas\\\midrule
+Gitleaks & Secrets & Clés et jetons, par motif et entropie & Secrets sans forme reconnaissable\\
+Semgrep & SAST & Motifs de code dangereux & Défauts sans règle correspondante\\
+Trivy & SCA, image & CVE connues, défauts du Dockerfile & Failles non publiées\\\bottomrule
+\end{tabular}\caption{Complémentarité des outils}\end{table}
+Ces outils sont libres, s'exécutent en conteneur et renvoient un code d'erreur exploitable par le pipeline. Aucun ne suffit seul : ils couvrent des défauts différents.
+
+%------------------------------------------------------------------ 3
+\chapter{Méthodologie et laboratoire}\label{c:labo}
+\section{Démarche}
+\begin{figure}[H]\centering\begin{tikzpicture}[node distance=5mm,e/.style={draw=foret,fill=clair,rounded corners=2pt,align=center,minimum height=13mm,text width=21mm,font=\small},>={Stealth}]
+\node[e](a){1. Déployer};\node[e,right=of a](b){2. Auditer l'état initial};\node[e,right=of b](c){3. Durcir};\node[e,right=of c](d){4. Valider par scénarios};\node[e,right=of d](f){5. Mesurer et comparer};
+\foreach \x/\y in {a/b,b/c,c/d,d/f}\draw[->,foret](\x)--(\y);\end{tikzpicture}\caption{Démarche en cinq étapes}\end{figure}
+Les deux états sont audités avec les mêmes outils, les mêmes versions et la même base de vulnérabilités. La différence mesurée vient donc du durcissement, et non de l'outillage.
+\section{Architecture}
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=9mm and 13mm,b/.style={draw=foret,rounded corners=2pt,align=center,minimum height=11mm,minimum width=28mm,fill=white,font=\small},>={Stealth}]
+\node[b](dev){Développeur\\\footnotesize branche + fusion};
+\node[b,right=16mm of dev](gl){GitLab CE\\\footnotesize 17.11.7};
+\node[b,right=of gl](ru){GitLab Runner\\\footnotesize 17.11.4};
+\node[b,below=19mm of dev](g){Gitleaks\\\footnotesize secrets};
+\node[b,right=6mm of g](s){Semgrep\\\footnotesize SAST};
+\node[b,right=6mm of s](t){Trivy\\\footnotesize dépendances};
+\node[b,right=6mm of t](u){Tests\\\footnotesize unitaires};
+\draw[->](dev)--node[above,font=\scriptsize]{HTTP}(gl);\draw[->](ru)--node[above,font=\scriptsize]{jobs}(gl);
+\foreach \x in {g,s,t,u}\draw[->](ru.south)--(\x.north);
+\begin{scope}[on background layer]\node[draw=vert,dashed,fill=clair,rounded corners,inner sep=5mm,fit=(gl)(ru),label={[font=\scriptsize,text=vert]above:réseau Docker \texttt{devsecops-lab}}]{};\end{scope}
+\end{tikzpicture}
+\caption{Architecture du laboratoire. Le runner interroge GitLab, puis crée un conteneur par contrôle.}\end{figure}
+\begin{table}[H]\centering\small\begin{tabular}{lll}\toprule Composant & Version & Rôle\\\midrule
+GitLab CE & 17.11.7 & Dépôts, droits, pipelines\\ GitLab Runner & 17.11.4 & Exécution Docker des jobs\\
+Gitleaks & 8.24.3 & Détection de secrets\\ Semgrep & 1.120.0 & Analyse statique, 4 règles locales\\
+Trivy & 0.63.0 & Dépendances, image, Dockerfile\\\bottomrule\end{tabular}\caption{Versions utilisées}\end{table}
+\section{Déploiement}
+L'infrastructure est décrite dans un fichier Docker Compose. Le mot de passe d'administration vient d'un fichier \texttt{.env} local, exclu de Git, et le port n'est publié que sur la boucle locale.
+\begin{lstlisting}[caption={Extrait de lab/docker-compose.yml}]
+gitlab:
+  image: gitlab/gitlab-ce:17.11.7-ce.0
+  environment:
+    GITLAB_ROOT_PASSWORD: ${GITLAB_ROOT_PASSWORD:?a definir dans .env}
+  ports: ["127.0.0.1:8929:80"]
+\end{lstlisting}
+Un script crée ensuite les deux projets, un compte développeur, les runners et les droits. Nous avons supprimé puis recréé tout le laboratoire avec \texttt{demarrer.sh} : les totaux d'audit obtenus sont identiques.
+\section{Application étudiée}
+L'application est un petit catalogue écrit avec Flask. Elle recherche un produit par nom dans une base SQLite. Sa taille réduite permet d'expliquer chaque défaut et de vérifier chaque correction.
+\begin{table}[H]\centering\small\begin{tabular}{lp{10.3cm}}\toprule Domaine & Faiblesses volontaires de l'état initial\\\midrule
+Secrets & Trois secrets fictifs dans \texttt{config.env}, versionné\\
+Code & Requête SQL concaténée, empreinte MD5, mode debug, écoute sur toutes les interfaces\\
+Composants & Huit dépendances et une image de base obsolètes, exécution en root\\
+GitLab & Projet visible en interne, \texttt{main} non protégée, développeur \emph{Maintainer}\\
+CI/CD & Variable ni protégée ni masquée, runner privilégié, aucun contrôle de sécurité\\\bottomrule
+\end{tabular}\caption{Faiblesses introduites}\end{table}
+
+%------------------------------------------------------------------ 4
+\chapter{Modélisation des menaces}\label{c:menaces}
+\section{Actifs à protéger}
+Quatre actifs concentrent la valeur : le \textbf{code source}, les \textbf{secrets} de déploiement, l'\textbf{image} livrée et l'\textbf{hôte} qui exécute les jobs.
+\section{Profils d'attaquants}
+\begin{table}[H]\centering\small\begin{tabular}{p{3.9cm}p{4.6cm}p{5.4cm}}\toprule Profil & Accès de départ & Objectif possible\\\midrule
+Compte développeur volé & Écriture sur une branche & Modifier le code ou lire les secrets CI\\
+Utilisateur interne curieux & Lecture des projets internes & Récupérer des secrets versionnés\\
+Fournisseur compromis & Publication d'un composant & Introduire du code par une dépendance\\
+Erreur interne & Accès légitime & Aucun : exposition involontaire\\\bottomrule
+\end{tabular}\caption{Profils considérés}\end{table}
+\section{Surface d'attaque}
+\begin{figure}[H]\centering\begin{tikzpicture}[node distance=7mm,e/.style={draw=foret,fill=clair,rounded corners=2pt,align=center,minimum height=10mm,text width=22mm,font=\small},r/.style={align=center,font=\scriptsize,text=rouge,text width=25mm},>={Stealth}]
+\node[e](a){Dépôt};\node[e,right=of a](b){Définition CI};\node[e,right=of b](c){Runner};\node[e,right=of c](d){Dépendances};\node[e,right=of d](f){Image};
+\foreach \x/\y in {a/b,b/c,c/d,d/f}\draw[->,foret](\x)--(\y);
+\node[r,below=3mm of a]{secrets versionnés, push direct};\node[r,below=3mm of b]{pipeline modifié par une branche};\node[r,below=3mm of c]{mode privilégié, socket Docker};\node[r,below=3mm of d]{composants vulnérables};\node[r,below=3mm of f]{base obsolète, root};
+\end{tikzpicture}\caption{Points d'attaque le long du pipeline}\end{figure}
+\section{Évaluation des risques}
+La vraisemblance (V) et l'impact (I) sont notés de 1 à 4 selon notre jugement, dans le contexte de l'état initial. Le score est leur produit : 12 ou plus est critique, de 8 à 11 élevé, en dessous moyen.
+\begin{table}[H]\centering\small\begin{tabular}{llp{5.6cm}lcccl}\toprule N\textsuperscript{o} & Élément & Risque & OWASP & V & I & Score & Niveau\\\midrule
+R1 & Secrets & Divulgation par le dépôt & SEC-6 & 4 & 4 & 16 & \crit\\
+R2 & Runner & Perte d'isolation avec l'hôte & SEC-7 & 3 & 4 & 12 & \crit\\
+R3 & Branche \texttt{main} & Code non relu envoyé en production & SEC-1 & 4 & 3 & 12 & \crit\\
+R4 & Application & Injection SQL & --- & 3 & 4 & 12 & \crit\\
+R5 & Définition CI & Pipeline modifié par une branche & SEC-4 & 3 & 3 & 9 & \haut\\
+R6 & Dépendances & Composant vulnérable livré & SEC-3 & 3 & 3 & 9 & \haut\\
+R7 & Comptes & Droits supérieurs au besoin & SEC-2 & 3 & 3 & 9 & \haut\\
+R8 & Jeton de job & Accès depuis d'autres projets & SEC-5 & 2 & 3 & 6 & \moy\\\bottomrule
+\end{tabular}\caption{Matrice des risques de l'état initial}\label{t:risques}\end{table}
+
+%------------------------------------------------------------------ 5
+\chapter{Audit de l'état initial}
+\section{Vue d'ensemble}
+\begin{figure}[H]\centering\includegraphics[width=.8\linewidth]{pipelines-initial}\caption{Le pipeline initial n\textsuperscript{o}\,12 réussit malgré toutes les faiblesses. L'échec n\textsuperscript{o}\,1 est dû à une image du runner alors indisponible, et non à un contrôle.}\end{figure}
+\encadre{Constat central}{Le pipeline initial vérifie seulement que le code compile. Un pipeline vert signifie que les contrôles \emph{présents} ont réussi. Il ne dit rien des contrôles absents.}
+\section{Secrets exposés}\label{s:secrets}
+Gitleaks trouve trois secrets dans \texttt{config.env}. Les valeurs sont masquées dans nos rapports.
+\begin{table}[H]\centering\small\begin{tabular}{llll}\toprule Ligne & Règle Gitleaks & Nature & Risque si réel\\\midrule
+2 & \texttt{aws-access-token} & Identifiant de clé cloud & Accès au compte cloud\\ 3 & \texttt{generic-api-key} & Clé secrète associée & Accès au compte cloud\\
+4 & \texttt{gitlab-pat} & Jeton personnel GitLab & Accès aux projets du titulaire\\\bottomrule\end{tabular}\caption{Secrets détectés (tous fictifs)}\end{table}
+Supprimer le fichier dans un nouveau commit ne suffit pas, car l'historique Git conserve l'ancienne version. Pour un vrai secret, l'ordre à suivre est :
+\begin{enumerate}[nosep]
+\item \textbf{révoquer} le secret auprès du service concerné ;
+\item en générer un nouveau et le stocker hors du dépôt ;
+\item rechercher dans les journaux d'accès une utilisation suspecte ;
+\item nettoyer l'historique si nécessaire, sans considérer cette étape comme suffisante.
+\end{enumerate}
+\section{Analyse statique du code}
+\begin{table}[H]\centering\small\begin{tabular}{llll}\toprule Règle & Emplacement & CWE & Gravité de la règle\\\midrule
+\texttt{sql-concatenation} & \texttt{app.py:14} & CWE-89 & Erreur\\ \texttt{hachage-md5-sha1} & \texttt{app.py:19} & CWE-328 & Erreur\\
+\texttt{flask-debug} & \texttt{app.py:23} & CWE-489 & Erreur\\ \texttt{ecoute-toutes-interfaces} & \texttt{app.py:23} & CWE-668 & Avertissement\\\bottomrule
+\end{tabular}\caption{Défauts détectés par Semgrep}\end{table}
+\textbf{Requête SQL concaténée.} Le paramètre \texttt{nom} est inséré dans le texte de la requête. La base ne distingue plus la donnée de l'instruction : l'utilisateur peut modifier le sens de la requête.
+
+\textbf{Empreinte MD5.} MD5 est rapide et utilisé ici sans sel. Deux mots de passe identiques ont la même empreinte, et des essais massifs sont peu coûteux.
+
+\textbf{Mode debug.} Le débogueur de Flask affiche des informations internes et n'est pas conçu pour un service exposé. Associé à l'écoute sur \texttt{0.0.0.0}, il devient accessible depuis le réseau. Ce défaut aggrave \cve{CVE-2024-34069}, relevée plus bas, qui concerne le débogueur de Werkzeug.
+\section{Dépendances}\label{s:deps}
+Cinq des huit dépendances figées portent 32 vulnérabilités, dont 10 élevées.
+\begin{table}[H]\centering\small\begin{tabular}{llrrrr}\toprule Paquet & Version & Élevées & Moyennes & Faibles & Total\\\midrule
+urllib3 & 1.23 & 6 & 6 & 0 & 12\\ Werkzeug & 0.16.0 & 2 & 5 & 1 & 8\\ Jinja2 & 2.10.1 & 0 & 5 & 0 & 5\\ requests & 2.19.1 & 1 & 4 & 0 & 5\\ Flask & 1.1.1 & 1 & 0 & 1 & 2\\\midrule
+\textbf{Total} & & \textbf{10} & \textbf{20} & \textbf{2} & \textbf{32}\\\bottomrule\end{tabular}\caption{Vulnérabilités par dépendance}\end{table}
+\begin{table}[H]\centering\footnotesize\begin{tabular}{lllp{6.8cm}}\toprule Identifiant & Paquet & Corrigée en & Description\\\midrule
+\cve{CVE-2023-30861} & Flask & 2.2.5, 2.3.2 & Divulgation possible du cookie de session via un cache\\
+\cve{CVE-2023-25577} & Werkzeug & 2.2.3 & Consommation excessive sur un formulaire très fourni\\
+\cve{CVE-2024-34069} & Werkzeug & 3.0.3 & Exécution de code possible sur le poste d'un développeur\\
+\cve{CVE-2018-18074} & requests & 2.20.0 & En-tête d'autorisation conservé lors d'un passage de HTTPS à HTTP\\
+\cve{CVE-2019-11324} & urllib3 & 1.24.2 & Mauvaise gestion des certificats de confiance\\
+\cve{CVE-2023-43804} & urllib3 & 1.26.17, 2.0.6 & Cookie transmis lors d'une redirection externe\\
+\cve{CVE-2025-66471} & urllib3 & 2.6.0 & Mauvaise gestion de données très compressées\\
+\cve{CVE-2026-21441} & urllib3 & 2.6.3 & Contournement de la protection contre la décompression abusive\\
+\cve{CVE-2026-44431} & urllib3 & 2.7.0 & En-têtes sensibles transmis lors d'une redirection externe\\
+\cve{CVE-2026-97689} & urllib3 & 2.8.0 & Déni de service par allocation mémoire non bornée\\\bottomrule
+\end{tabular}\caption{Les dix vulnérabilités élevées des dépendances (source : Trivy)}\end{table}
+Toutes ont un correctif publié. \texttt{requests} et \texttt{urllib3} ne sont d'ailleurs pas utilisés par l'application : \textbf{17 des 32 vulnérabilités viennent de composants inutiles}. Les retirer est plus efficace que les mettre à jour.
+\encadre{À nuancer}{Une CVE signale un composant vulnérable. Elle ne prouve pas que l'application est exploitable : tout dépend des fonctions réellement utilisées.}
+\section{Image Docker}\label{s:image}
+L'image initiale repose sur Debian~10.13, une version que Trivy signale comme n'étant plus maintenue. Elle contient 172 vulnérabilités : 125 viennent des paquets système et 47 des paquets Python.
+\begin{figure}[H]\centering\begin{tikzpicture}[y=5.2mm]
+\foreach \n/\v/\y/\c in {Critiques/2/4/rouge,Élevées/54/3/orange,Moyennes/80/2/foret,Faibles/33/1/vert,Inconnues/3/0/gray}{
+\node[left,font=\small] at (0,\y){\n};\fill[\c](0,\y-.32) rectangle ({\v*.105},\y+.32);\node[right,font=\small] at ({\v*.105},\y){\v};}
+\end{tikzpicture}\caption{Répartition des 172 vulnérabilités de l'image initiale}\end{figure}
+Les deux vulnérabilités critiques touchent des bibliothèques du système : \cve{CVE-2019-8457} (\texttt{libdb5.3}) et \cve{CVE-2023-45853} (\texttt{zlib1g}). Trivy n'indique aucun correctif pour cette version de Debian : \textbf{mettre à jour les paquets ne suffit pas, il faut changer d'image de base}.
+
+Trivy relève aussi deux défauts dans le Dockerfile : l'exécution en root (DS002, élevé) et l'absence de \texttt{HEALTHCHECK} (DS026, faible).
+\section{Autorisations et authentification}\label{s:acces}
+Le script \texttt{audit\_acces.py} interroge l'API GitLab et la configuration du runner, en lecture seule. Aucun des neuf contrôles n'est conforme.
+\begin{table}[H]\centering\small\begin{tabular}{p{4.4cm}p{4.2cm}p{5.3cm}}\toprule Contrôle & Valeur observée & Conséquence\\\midrule
+Visibilité & Interne & Tout utilisateur connecté lit le code et les secrets\\
+Protection de \texttt{main} & Aucune & Historique modifiable\\
+Push sur \texttt{main} & Autorisé & Relecture contournable\\
+Condition de fusion & Aucune & Un pipeline en échec n'empêche pas la fusion\\
+Protection des variables & Désactivée & Variable disponible sur toutes les branches\\
+Masquage des variables & Désactivé & Valeur lisible si un job l'affiche\\
+Rôle du développeur & \emph{Maintainer} & Peut modifier les réglages du projet\\
+Portée du jeton de job & Non limitée & Accès possible depuis d'autres projets\\
+Mode du runner & Privilégié & Isolation du conteneur fortement réduite\\\bottomrule
+\end{tabular}\caption{Contrôles d'accès de l'état initial}\end{table}
+Ces faiblesses se combinent. Un compte développeur volé suffirait à modifier \texttt{main} et à accéder à la variable de déploiement, sans aucune faille logicielle. C'est pourquoi l'audit ne peut pas se limiter aux scanners.
+
+%------------------------------------------------------------------ 6
+\chapter{Durcissement}\label{c:durc}
+\section{Correction du code}
+\begin{lstlisting}[language=Python,caption={Avant : la donnée devient une instruction}]
+con.execute("SELECT id, nom FROM produits WHERE nom = '" + nom + "'")
+\end{lstlisting}
+\begin{lstlisting}[language=Python,caption={Après : longueur limitée et requête paramétrée}]
+if len(nom) > 64:
+    return jsonify(erreur="nom trop long"), 400
+con.execute("SELECT id, nom FROM produits WHERE nom = ?", (nom,))
+\end{lstlisting}
+Avec le paramètre \texttt{?}, la valeur est toujours traitée comme une donnée. Un test unitaire le vérifie avec le nom \texttt{l'atlas}, dont l'apostrophe aurait cassé l'ancienne requête.
+\begin{lstlisting}[language=Python,caption={Empreinte de mot de passe avec scrypt et sel aléatoire}]
+sel = sel or os.urandom(16)
+cle = hashlib.scrypt(mot_de_passe.encode(), salt=sel, n=2**14, r=8, p=1)
+\end{lstlisting}
+L'algorithme scrypt est volontairement coûteux en calcul et en mémoire. Le serveur de développement est remplacé par Gunicorn, et deux en-têtes HTTP de sécurité sont ajoutés.
+\section{Correction de l'image}
+\lstinputlisting[firstline=2,caption={Dockerfile durci}]{../depot-durci/Dockerfile}
+\begin{itemize}[nosep]
+\item \textbf{Base Alpine} : moins de paquets, donc moins de vulnérabilités. La taille mesurée par Trivy passe de 137 à 63~Mo.
+\item \textbf{Utilisateur 10001} : une faille applicative ne donne plus les droits root du conteneur.
+\item \textbf{\texttt{pip} retiré} : l'outil d'installation est inutile à l'exécution.
+\item \textbf{Secret BuildKit} : le certificat facultatif d'un proxy n'est pas conservé dans l'image.
+\end{itemize}
+\section{Correction des dépendances}
+Les composants inutilisés sont supprimés et les autres mis à jour. Les versions sont figées pour rendre la construction reproductible.
+\begin{table}[H]\centering\small\begin{tabular}{lll}\toprule Paquet & Initial & Durci\\\midrule Flask & 1.1.1 & 3.1.3\\ Werkzeug & 0.16.0 & 3.1.9\\ Jinja2 & 2.10.1 & 3.1.6\\ requests, urllib3 & 2.19.1, 1.23 & Supprimés\\ Gunicorn & --- & 27.0.1\\\bottomrule\end{tabular}\caption{Évolution des principales dépendances}\end{table}
+\section{Moindre privilège dans GitLab}
+\begin{itemize}[nosep]
+\item Le projet devient privé et le développeur reçoit le rôle \emph{Developer}.
+\item Personne ne pousse directement sur \texttt{main} ; seuls les \emph{Maintainers} fusionnent.
+\item La fusion exige un pipeline réussi et des discussions résolues.
+\item La variable de déploiement est protégée et masquée.
+\item La portée du jeton de job est limitée et le runner n'est plus privilégié.
+\end{itemize}
+\begin{figure}[H]\centering\includegraphics[width=.76\linewidth]{branches-protegees}\caption{Branche \texttt{main} protégée : aucun push direct}\end{figure}
+\clearpage
+\section{Contrôles de sécurité dans le pipeline}
+Trois contrôles s'exécutent en parallèle avant les tests : recherche de secrets, analyse statique et analyse des dépendances.
+\lstinputlisting[firstline=2,lastline=29,caption={Pipeline durci}]{../depot-durci/.gitlab-ci.yml}
+Trois choix rendent ces contrôles réellement bloquants :
+\begin{itemize}[nosep]
+\item chaque outil renvoie un code d'erreur dès qu'il trouve un défaut ;
+\item aucun job n'utilise \texttt{allow\_failure} ;
+\item GitLab refuse la fusion si le pipeline échoue.
+\end{itemize}
+Trivy bloque uniquement les niveaux élevé et critique. Un seuil plus strict arrêterait souvent l'équipe pour des défauts mineurs et pousserait à contourner le contrôle.
+
+%------------------------------------------------------------------ 7
+\chapter{Validation par scénarios contrôlés}\label{c:valid}
+\section{Protocole}
+Chaque scénario crée une branche, y ajoute \textbf{un seul} défaut et ouvre une demande de fusion. On vérifie que le contrôle prévu échoue, que les autres réussissent et que la fusion est bloquée. Un cas conforme sert de témoin.
+\section{Résultats}
+\begin{table}[H]\centering\small\begin{tabular}{lcccccl}\toprule Scénario & Secrets & SAST & Dépend. & Tests & Calcul (s) & Fusion\\\midrule
+Conforme & OK & OK & OK & OK & 15,8 & \textcolor{vert}{Effectuée}\\
+Secret fictif & \textcolor{rouge}{Échec} & OK & OK & Ignorés & 10,7 & \textcolor{rouge}{Bloquée}\\
+Code faible & OK & \textcolor{rouge}{Échec} & OK & Ignorés & 11,0 & \textcolor{rouge}{Bloquée}\\
+Dépendance obsolète & OK & OK & \textcolor{rouge}{Échec} & Ignorés & 10,2 & \textcolor{rouge}{Bloquée}\\\bottomrule
+\end{tabular}\caption{Résultats des scénarios. Le temps de calcul est la somme des durées des jobs.}\end{table}
+Chaque défaut est arrêté par le contrôle prévu. Le cas conforme consomme moins de 16 secondes de calcul au total : sur ce petit projet, la sécurité ne ralentit pas l'équipe.
+\subsection*{Scénario 1 : secret ajouté par erreur}
+\begin{lstlisting}[caption={Journal du job « secrets » (extrait)}]
+$ gitleaks git --log-opts=HEAD --redact --no-banner --exit-code 1 .
+INF 2 commits scanned.
+WRN leaks found: 3
+ERROR: Job failed: exit code 1
+\end{lstlisting}
+\begin{figure}[H]\centering\includegraphics[width=.8\linewidth]{mr-secret-bloquee}\caption{Fusion bloquée après détection du secret fictif}\end{figure}
+La fusion est bloquée, mais le secret a déjà été envoyé au serveur. Un vrai secret devrait donc être révoqué malgré le blocage. Un contrôle sur le poste du développeur, avant le commit, compléterait utilement le dispositif.
+\subsection*{Scénario 2 : code faible}
+\begin{lstlisting}[caption={Journal du job « sast » (extrait)}]
+security.sql-concatenation   ancien.py:14  (CWE-89)
+security.hachage-md5-sha1    ancien.py:19  (CWE-328)
+Ran 4 rules on 2 files: 4 findings.
+ERROR: Job failed: exit code 1
+\end{lstlisting}
+\subsection*{Scénario 3 : dépendance obsolète}
+Trivy identifie les dix vulnérabilités élevées et indique pour chacune la version corrigée. Le développeur sait donc quoi faire sans recherche supplémentaire.
+\subsection*{Scénario témoin : modification saine}
+\begin{figure}[H]\centering\includegraphics[width=.8\linewidth]{pipeline-conforme}\caption{Pipeline du cas conforme : trois contrôles, puis les tests}\end{figure}
+\section{Un faux positif révélé par le témoin}
+Au premier essai, le cas conforme échouait aussi. Le journal indiquait trois fuites, alors que la branche n'en contenait aucune.
+
+\textbf{Cause.} Sans option, \texttt{gitleaks git} analyse toutes les références récupérées par le runner, y compris la branche du scénario 1. Une seule branche fautive bloquait donc toute l'équipe.
+
+\textbf{Correction.} L'option \texttt{-{}-log-opts=HEAD} limite l'analyse à l'historique de la branche testée. Après correction, les quatre résultats sont conformes aux attentes.
+\encadre{Enseignement}{Les trois scénarios fautifs échouaient, comme prévu, mais en partie pour une mauvaise raison. Sans témoin conforme, ce défaut serait passé inaperçu. Un contrôle de sécurité doit donc être testé avec des cas fautifs \emph{et} un cas sain.}
+
+%------------------------------------------------------------------ 8
+\chapter{Comparaison et analyse}\label{c:comp}
+\section{Mesures avant et après}
+\begin{table}[H]\centering\small\begin{tabular}{lrrr}\toprule Indicateur & Initial & Durci & Évolution\\\midrule
+Secrets détectés & 3 & 0 & $-100\,\%$\\ Défauts SAST & 4 & 0 & $-100\,\%$\\
+Vulnérabilités des dépendances & 32 & 0 & $-100\,\%$\\ \quad dont élevées ou critiques & 10 & 0 & $-100\,\%$\\
+Vulnérabilités de l'image & 172 & 14 & $-92\,\%$\\ \quad dont élevées ou critiques & 56 & 4 & $-93\,\%$\\
+Défauts du Dockerfile & 2 & 0 & $-100\,\%$\\ Taille de l'image (Mo) & 137 & 63 & $-54\,\%$\\ Contrôles d'accès conformes & 0/9 & 9/9 & \\\bottomrule
+\end{tabular}\caption{Comparaison globale. Une vulnérabilité est un couple (identifiant, paquet).}\end{table}
+\begin{figure}[H]\centering\begin{tikzpicture}[y=6mm]
+\foreach \n/\a/\b/\y in {Critiques/2/0/6,Élevées/54/4/4.5,Moyennes/80/6/3,Faibles/33/3/1.5,Inconnues/3/1/0}{
+\node[left,font=\small] at (0,\y){\n};
+\fill[rouge](0,\y+.02) rectangle ({\a*.11},\y+.5);\node[right,font=\scriptsize] at ({\a*.11},\y+.27){\a};
+\fill[vert](0,\y-.5) rectangle ({\b*.11},\y-.02);\node[right,font=\scriptsize] at ({\b*.11},\y-.27){\b};}
+\fill[rouge](6.6,1.7) rectangle +(.3,.45);\node[right,font=\small] at (7,1.92){Initial (172)};
+\fill[vert](6.6,.7) rectangle +(.3,.45);\node[right,font=\small] at (7,.92){Durci (14)};
+\end{tikzpicture}\caption{Vulnérabilités de l'image par gravité, avant et après}\end{figure}
+\begin{table}[H]\centering\small\begin{tabular}{lcc}\toprule Contrôle d'accès & Initial & Durci\\\midrule
+Projet privé & \ko & \ok\\ Branche \texttt{main} protégée & \ko & \ok\\ Push direct sur \texttt{main} interdit & \ko & \ok\\
+Fusion conditionnée au pipeline & \ko & \ok\\ Variables CI protégées & \ko & \ok\\ Variables CI masquées & \ko & \ok\\
+Développeur au moindre privilège & \ko & \ok\\ Portée du jeton de job limitée & \ko & \ok\\ Runner non privilégié & \ko & \ok\\\bottomrule
+\end{tabular}\caption{Autorisations avant et après}\end{table}
+\section{Fiabilité des mesures}
+Un résultat nul peut signifier « aucun défaut » ou « rien n'a été analysé ». Nous avons donc vérifié que :
+\begin{itemize}[nosep]
+\item Semgrep a bien analysé \texttt{app.py}, sans erreur de lecture ;
+\item Trivy a reconnu les huit paquets Python de l'état durci ;
+\item la version initiale déclenche bien les mêmes règles.
+\end{itemize}
+\section{Risques résiduels}
+\begin{table}[H]\centering\small\begin{tabular}{llp{4.9cm}lp{3.6cm}}\toprule N\textsuperscript{o} & Initial & Mesure appliquée & Résiduel & Reste à faire\\\midrule
+R1 & \crit & Gitleaks, variables protégées & \moy & Contrôle avant commit\\
+R2 & \crit & Mode privilégié désactivé & \haut & Isoler le runner\\
+R3 & \crit & Branche protégée, fusion contrôlée & \moy & Imposer une relecture\\
+R4 & \crit & Requête paramétrée, SAST & Faible & Élargir les règles\\
+R5 & \haut & Droits réduits & \haut & Externaliser la définition CI\\
+R6 & \haut & Trivy bloquant, mises à jour & \moy & Analyse planifiée\\
+R7 & \haut & Rôle \emph{Developer} & Faible & Revue des comptes\\
+R8 & \moy & Portée limitée & Faible & ---\\\bottomrule
+\end{tabular}\caption{Évolution des risques du tableau \ref{t:risques} (jugement qualitatif)}\end{table}
+Deux risques restent élevés. Le runner accède toujours au socket Docker de l'hôte, et un développeur peut encore modifier le pipeline dans sa branche.
+
+%------------------------------------------------------------------ 9
+\chapter{Limites et recommandations}
+\section{Limites du travail}
+\begin{itemize}
+\item \textbf{Pas d'exploitation active} : les risques du runner et des jetons sont déduits de la configuration (section \ref{s:perimetre}).
+\item \textbf{Règles Semgrep ciblées} : nos quatre règles visent des défauts connus d'avance. Un résultat nul ne prouve pas l'absence d'autres failles.
+\item \textbf{Image durcie imparfaite} : 14 vulnérabilités subsistent dans \texttt{busybox}, \texttt{sqlite} et \texttt{krb5}, dont 4 élevées. Toutes ont un correctif, que le réseau du laboratoire n'a pas permis d'installer.
+\item \textbf{Image analysée hors pipeline} : elle est contrôlée par \texttt{audit.sh}, et non à chaque fusion.
+\item \textbf{Application réduite} : les durées et volumes mesurés ne se transposent pas à un grand projet.
+\item \textbf{Mesure datée} : les totaux évoluent avec la base de Trivy.
+\end{itemize}
+\section{Plan d'action}
+\begin{table}[H]\centering\small\begin{tabular}{lp{9.6cm}l}\toprule Priorité & Action & Risque\\\midrule
+1 & Reconstruire l'image avec \texttt{apk upgrade} & R6\\
+1 & Placer la définition CI dans un projet séparé à accès restreint & R5\\
+1 & Exécuter les jobs sur un hôte dédié et éphémère & R2\\\midrule
+2 & Ajouter l'analyse de l'image au pipeline & R6\\ 2 & Imposer une relecture par un autre membre & R3\\
+2 & Compléter Semgrep avec les règles publiques & R4\\ 2 & Installer Gitleaks avant commit sur les postes & R1\\\midrule
+3 & Planifier une analyse régulière des dépendances & R6\\ 3 & Produire un SBOM, signer les images, les épingler par empreinte & R6\\
+3 & Activer TLS et la double authentification & R7\\ 3 & Centraliser et surveiller les journaux d'audit & R1, R7\\\bottomrule
+\end{tabular}\caption{Plan d'action par priorité}\end{table}
+
+\chapter*{Conclusion générale}\addcontentsline{toc}{chapter}{Conclusion générale}\markboth{Conclusion générale}{}
+Ce projet montre qu'un pipeline peut réussir tout en livrant des secrets, du code vulnérable et des composants obsolètes. Pour l'évaluer, il faut examiner ensemble le code, les composants, l'image et les droits.
+
+Le durcissement supprime les secrets, les défauts de code et les vulnérabilités de dépendances détectés. Il réduit de 92\,\% les vulnérabilités de l'image et rend conformes les neuf contrôles d'accès. Les scénarios confirment que ces protections agissent réellement au moment de la fusion.
+
+Trois enseignements se dégagent :
+\begin{enumerate}[nosep]
+\item \textbf{les droits comptent autant que les scanners}, car un compte trop puissant contourne tous les contrôles ;
+\item \textbf{supprimer vaut mieux que corriger}, comme le montrent les composants inutiles et l'image allégée ;
+\item \textbf{un contrôle de sécurité doit être testé}, avec des cas fautifs et un cas sain.
+\end{enumerate}
+La suite naturelle serait d'isoler le runner, de rendre la définition du pipeline intouchable par les développeurs, puis de garantir l'intégrité des images par la signature et le SBOM.
+
+\begin{thebibliography}{9}\addcontentsline{toc}{chapter}{Bibliographie}
+\bibitem{o}OWASP, \emph{Top 10 CI/CD Security Risks}.\\\url{https://owasp.org/www-project-top-10-ci-cd-security-risks/}
+\bibitem{g}GitLab, \emph{Pipeline security}. \url{https://docs.gitlab.com/ci/pipeline_security/}
+\bibitem{d}Docker, \emph{Building best practices}. \url{https://docs.docker.com/build/building/best-practices/}
+\bibitem{l}Gitleaks, code source et documentation. \url{https://github.com/gitleaks/gitleaks}
+\bibitem{s}Semgrep, documentation. \url{https://semgrep.dev/docs/}
+\bibitem{t}Trivy, documentation. \url{https://trivy.dev/}
+\bibitem{w}MITRE, \emph{Common Weakness Enumeration}. \url{https://cwe.mitre.org/}
+\bibitem{n}NIST, \emph{Secure Software Development Framework}, SP 800-218. \url{https://csrc.nist.gov/pubs/sp/800/218/final}
+\end{thebibliography}
+
+\appendix
+\chapter{Reproduction du laboratoire}
+Prérequis : Docker avec Compose, Python 3.9 ou plus, 8~Go de mémoire libre.
+\begin{lstlisting}
+scripts/demarrer.sh              # laboratoire complet, audits et validation
+scripts/audit.sh initial         # audit d'un seul etat
+python3 scripts/audit_acces.py   # controles d'acces (lecture seule)
+python3 scripts/pipelines.py     # quatre scenarios de fusion
+\end{lstlisting}
+\chapter{Règles Semgrep}
+\lstinputlisting[caption={security/semgrep.yml}]{../depot-durci/security/semgrep.yml}
+\chapter{Index des preuves}
+\begin{table}[H]\centering\small\begin{tabular}{ll}\toprule Résultat & Fichier\\\midrule
+Secrets & \texttt{preuves/*/gitleaks.json}\\ Défauts de code & \texttt{preuves/*/semgrep.json}\\
+Dépendances & \texttt{preuves/*/trivy-deps.json}\\ Image & \texttt{preuves/*/trivy-image.json}\\
+Dockerfile & \texttt{preuves/*/trivy-config.json}\\ Autorisations & \texttt{preuves/acces.json}\\
+Scénarios et journaux & \texttt{preuves/pipelines.json}, \texttt{preuves/pipelines/}\\ Captures & \texttt{preuves/captures/}\\\bottomrule
+\end{tabular}\caption{Localisation des preuves}\end{table}
+\end{document}

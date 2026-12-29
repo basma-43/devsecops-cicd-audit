@@ -1,0 +1,55 @@
+Running with gitlab-runner 17.11.4 (cc77edaf)
+  on runner-durci KXfy-veW3, system ID: r_IkP3ifsLelkx
+Preparing the "docker" executor
+Using Docker executor with image semgrep/semgrep:1.120.0 ...
+Using helper image:  gitlab/gitlab-runner-helper:x86_64-v17.11.4  (overridden, default would be  registry.gitlab.com/gitlab-org/gitlab-runner/gitlab-runner-helper:x86_64-v17.11.4 )
+Using locally found image version due to "if-not-present" pull policy
+Using docker image sha256:0b400cd03cd2eb7571c45d07dbc880e8cd0902a2b4ff13a2a7ba7f131d7ab6b0 for gitlab/gitlab-runner-helper:x86_64-v17.11.4 with digest gitlab/gitlab-runner-helper@sha256:0b400cd03cd2eb7571c45d07dbc880e8cd0902a2b4ff13a2a7ba7f131d7ab6b0 ...
+Using helper image:  gitlab/gitlab-runner-helper:x86_64-v17.11.4  (overridden, default would be  registry.gitlab.com/gitlab-org/gitlab-runner/gitlab-runner-helper:x86_64-v17.11.4 )
+Using docker image sha256:0b400cd03cd2eb7571c45d07dbc880e8cd0902a2b4ff13a2a7ba7f131d7ab6b0 for gitlab/gitlab-runner-helper:x86_64-v17.11.4 with digest gitlab/gitlab-runner-helper@sha256:0b400cd03cd2eb7571c45d07dbc880e8cd0902a2b4ff13a2a7ba7f131d7ab6b0 ...
+Using locally found image version due to "if-not-present" pull policy
+Using docker image sha256:8a93e2e3652eb807cc884e8e7bb4ee81bde27fbe8f6e01ac344b918b0f5eed2b for semgrep/semgrep:1.120.0 with digest semgrep/semgrep@sha256:8a93e2e3652eb807cc884e8e7bb4ee81bde27fbe8f6e01ac344b918b0f5eed2b ...
+Preparing environment
+Using helper image:  gitlab/gitlab-runner-helper:x86_64-v17.11.4  (overridden, default would be  registry.gitlab.com/gitlab-org/gitlab-runner/gitlab-runner-helper:x86_64-v17.11.4 )
+Using docker image sha256:0b400cd03cd2eb7571c45d07dbc880e8cd0902a2b4ff13a2a7ba7f131d7ab6b0 for gitlab/gitlab-runner-helper:x86_64-v17.11.4 with digest gitlab/gitlab-runner-helper@sha256:0b400cd03cd2eb7571c45d07dbc880e8cd0902a2b4ff13a2a7ba7f131d7ab6b0 ...
+Running on runner-kxfy-vew3-project-2-concurrent-1 via 72d1a0ffcd0c...
+Getting source from Git repository
+Fetching changes with git depth set to 20...
+Reinitialized existing Git repository in /builds/root/catalogue-durci/.git/
+Created fresh repository.
+Checking out 81e46965 as detached HEAD (ref is essai/conforme-1798546576)...
+
+Skipping Git submodules setup
+Executing "step_script" stage of the job script
+Using docker image sha256:8a93e2e3652eb807cc884e8e7bb4ee81bde27fbe8f6e01ac344b918b0f5eed2b for semgrep/semgrep:1.120.0 with digest semgrep/semgrep@sha256:8a93e2e3652eb807cc884e8e7bb4ee81bde27fbe8f6e01ac344b918b0f5eed2b ...
+$ semgrep scan --config security/semgrep.yml --metrics=off --disable-version-check --error .
+METRICS: Using configs from the Registry (like --config=p/ci) reports pseudonymous rule metrics to semgrep.dev.
+To disable Registry rule metrics, use "--metrics=off".
+Using configs only from local files (like --config=xyz.yml) does not enable metrics.
+
+More information: https://semgrep.dev/docs/metrics
+
+               
+               
+┌─────────────┐
+│ Scan Status │
+└─────────────┘
+  Scanning 9 files tracked by git with 4 Code rules:
+  Scanning 1 file with 4 python rules.
+                
+                
+┌──────────────┐
+│ Scan Summary │
+└──────────────┘
+✅ Scan completed successfully.
+ • Findings: 0 (0 blocking)
+ • Rules run: 4
+ • Targets scanned: 1
+ • Parsed lines: ~100.0%
+ • Scan skipped: 
+   ◦ Files matching .semgrepignore patterns: 2
+ • Scan was limited to files tracked by git
+ • For a detailed list of skipped files and lines, run semgrep with the --verbose flag
+Ran 4 rules on 1 file: 0 findings.
+Cleaning up project directory and file based variables
+Job succeeded

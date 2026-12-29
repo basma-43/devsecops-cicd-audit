@@ -1,0 +1,6 @@
+stages: [test]
+verification:
+  stage: test
+  image: labo/app:initial
+  script:
+    - python -m py_compile app.py

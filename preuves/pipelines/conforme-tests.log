@@ -1,0 +1,37 @@
+Running with gitlab-runner 17.11.4 (cc77edaf)
+  on runner-durci KXfy-veW3, system ID: r_IkP3ifsLelkx
+Preparing the "docker" executor
+Using Docker executor with image labo/app:tests ...
+Using helper image:  gitlab/gitlab-runner-helper:x86_64-v17.11.4  (overridden, default would be  registry.gitlab.com/gitlab-org/gitlab-runner/gitlab-runner-helper:x86_64-v17.11.4 )
+Using locally found image version due to "if-not-present" pull policy
+Using docker image sha256:0b400cd03cd2eb7571c45d07dbc880e8cd0902a2b4ff13a2a7ba7f131d7ab6b0 for gitlab/gitlab-runner-helper:x86_64-v17.11.4 with digest gitlab/gitlab-runner-helper@sha256:0b400cd03cd2eb7571c45d07dbc880e8cd0902a2b4ff13a2a7ba7f131d7ab6b0 ...
+Using helper image:  gitlab/gitlab-runner-helper:x86_64-v17.11.4  (overridden, default would be  registry.gitlab.com/gitlab-org/gitlab-runner/gitlab-runner-helper:x86_64-v17.11.4 )
+Using docker image sha256:0b400cd03cd2eb7571c45d07dbc880e8cd0902a2b4ff13a2a7ba7f131d7ab6b0 for gitlab/gitlab-runner-helper:x86_64-v17.11.4 with digest gitlab/gitlab-runner-helper@sha256:0b400cd03cd2eb7571c45d07dbc880e8cd0902a2b4ff13a2a7ba7f131d7ab6b0 ...
+Using locally found image version due to "if-not-present" pull policy
+Using docker image sha256:038f2b3202d2f8f1e418edd7b6118cac58a8cedddc8606b3af0d4a32326d5409 for labo/app:tests with digest labo/app@sha256:038f2b3202d2f8f1e418edd7b6118cac58a8cedddc8606b3af0d4a32326d5409 ...
+Preparing environment
+Using helper image:  gitlab/gitlab-runner-helper:x86_64-v17.11.4  (overridden, default would be  registry.gitlab.com/gitlab-org/gitlab-runner/gitlab-runner-helper:x86_64-v17.11.4 )
+Using docker image sha256:0b400cd03cd2eb7571c45d07dbc880e8cd0902a2b4ff13a2a7ba7f131d7ab6b0 for gitlab/gitlab-runner-helper:x86_64-v17.11.4 with digest gitlab/gitlab-runner-helper@sha256:0b400cd03cd2eb7571c45d07dbc880e8cd0902a2b4ff13a2a7ba7f131d7ab6b0 ...
+Running on runner-kxfy-vew3-project-2-concurrent-2 via 72d1a0ffcd0c...
+Getting source from Git repository
+Fetching changes with git depth set to 20...
+Reinitialized existing Git repository in /builds/root/catalogue-durci/.git/
+Created fresh repository.
+Checking out 81e46965 as detached HEAD (ref is essai/conforme-1798546576)...
+
+Skipping Git submodules setup
+Executing "step_script" stage of the job script
+Using docker image sha256:038f2b3202d2f8f1e418edd7b6118cac58a8cedddc8606b3af0d4a32326d5409 for labo/app:tests with digest labo/app@sha256:038f2b3202d2f8f1e418edd7b6118cac58a8cedddc8606b3af0d4a32326d5409 ...
+$ python -m unittest discover -s tests -t . -v
+test_apostrophe_traitee_comme_donnee (tests.test_app.TestApp.test_apostrophe_traitee_comme_donnee) ... ok
+test_empreinte_salee (tests.test_app.TestApp.test_empreinte_salee) ... ok
+test_entetes (tests.test_app.TestApp.test_entetes) ... ok
+test_entree_trop_longue (tests.test_app.TestApp.test_entree_trop_longue) ... ok
+test_sante (tests.test_app.TestApp.test_sante) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.224s
+
+OK
+Cleaning up project directory and file based variables
+Job succeeded

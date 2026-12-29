@@ -1,0 +1,39 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage[french]{babel}\usepackage{lmodern,microtype,graphicx,booktabs,xcolor,enumitem,float}
+\usepackage[margin=2.3cm]{geometry}\usepackage[hidelinks]{hyperref}
+\definecolor{vert}{HTML}{1B7A43}\setlength{\parindent}{0pt}\setlength{\parskip}{6pt}\renewcommand{\arraystretch}{1.2}\setlength{\emergencystretch}{2em}
+\begin{document}
+\includegraphics[width=7cm]{../ressources/logo-emsi.png}\par\vspace{6mm}
+{\LARGE\bfseries Explication simple du projet}\par Basma ZOUINE et Hassan DAHMAN LAGHRARI --- Encadrant : M.~BOUKHRI\par\vspace{4mm}
+
+\section*{L'idée en une phrase}
+Nous avons construit une petite usine logicielle, montré qu'elle pouvait livrer une application dangereuse sans rien signaler, puis ajouté les contrôles qui l'en empêchent.
+\section*{Le problème}
+Quand un développeur modifie du code, une chaîne automatique, appelée \textbf{pipeline CI/CD}, le vérifie et prépare sa livraison. Cette chaîne voit le code, utilise des mots de passe et possède des droits importants. Si elle est mal protégée, l'application livrée ne peut plus être considérée comme fiable.
+\section*{Les éléments du laboratoire}
+\begin{tabular}{@{}lp{12.2cm}@{}}\toprule Élément & Rôle\\\midrule
+GitLab & Conserve le code, gère les droits et les demandes de fusion\\ Runner & Exécute les étapes du pipeline dans des conteneurs\\
+Docker & Isole chaque élément et rend le laboratoire reproductible\\ Gitleaks & Cherche les mots de passe et jetons oubliés dans le code\\
+Semgrep & Cherche les mauvaises pratiques dans notre code\\ Trivy & Cherche les vulnérabilités connues dans les composants utilisés\\\bottomrule\end{tabular}
+\section*{Ce que nous avons fait}
+\begin{enumerate}[nosep]
+\item \textbf{Déployer} GitLab et son runner sur une machine locale.
+\item \textbf{Créer} une application avec des défauts volontaires et des secrets fictifs.
+\item \textbf{Auditer} le code, les dépendances, l'image Docker et les droits.
+\item \textbf{Durcir} : corriger le code, alléger l'image, réduire les droits, ajouter trois contrôles bloquants.
+\item \textbf{Valider} avec trois modifications fautives et une modification saine.
+\item \textbf{Comparer} les mesures avant et après.
+\end{enumerate}
+\section*{Les résultats}
+\begin{tabular}{@{}lrr@{}}\toprule Mesure & Avant & Après\\\midrule Secrets exposés & 3 & 0\\ Défauts de code & 4 & 0\\ Vulnérabilités des dépendances & 32 & 0\\ Vulnérabilités de l'image & 172 & 14\\ Contrôles d'accès conformes & 0/9 & 9/9\\\bottomrule\end{tabular}
+\section*{Un exemple concret}
+Un développeur ajoute par erreur un fichier contenant un jeton. Il ouvre une demande de fusion, et Gitleaks analyse la branche. Le contrôle échoue, donc GitLab bloque la fusion. Le secret n'atteint pas la branche principale. Comme il a tout de même été envoyé au serveur, un vrai jeton devrait être révoqué.
+\section*{Ce qu'il faut retenir}
+\begin{itemize}[nosep]
+\item Un pipeline vert ne prouve pas que l'application est sûre.
+\item Les droits comptent autant que les outils d'analyse.
+\item Un contrôle de sécurité doit lui aussi être testé, avec des cas fautifs et un cas sain.
+\end{itemize}
+\section*{Les limites}
+Nous n'avons pas mené d'exploitation active. L'image durcie contient encore 14 vulnérabilités, qui ont toutes un correctif. Un développeur peut encore modifier le pipeline dans sa propre branche.
+\end{document}

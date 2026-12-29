@@ -1,0 +1,58 @@
+{
+  "conforme": {
+    "pipeline": 7,
+    "statut": "success",
+    "attendu": "success",
+    "jobs": {
+      "tests": "success",
+      "dependances": "success",
+      "sast": "success",
+      "secrets": "success"
+    },
+    "duree_s": 15.811157,
+    "fusion": "merged",
+    "mr": 5
+  },
+  "secret-fictif": {
+    "pipeline": 8,
+    "statut": "failed",
+    "attendu": "failed",
+    "jobs": {
+      "tests": "skipped",
+      "dependances": "success",
+      "sast": "success",
+      "secrets": "failed"
+    },
+    "duree_s": 10.655728,
+    "fusion": "ci_must_pass",
+    "mr": 6
+  },
+  "code-faible": {
+    "pipeline": 9,
+    "statut": "failed",
+    "attendu": "failed",
+    "jobs": {
+      "tests": "skipped",
+      "dependances": "success",
+      "sast": "failed",
+      "secrets": "success"
+    },
+    "duree_s": 10.997575999999999,
+    "fusion": "ci_must_pass",
+    "mr": 7
+  },
+  "dependance-obsolete": {
+    "pipeline": 10,
+    "statut": "failed",
+    "attendu": "failed",
+    "jobs": {
+      "tests": "skipped",
+      "dependances": "failed",
+      "sast": "success",
+      "secrets": "success"
+    },
+    "duree_s": 10.18843,
+    "fusion": "ci_must_pass",
+    "mr": 8
+  }
+}
