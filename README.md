@@ -1,4 +1,4 @@
-![EMSI](ressources/logo-emsi.png)
+
 
 # Sujet 9 — DevSecOps Penetration Testing
 
